@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Test Crossvalley</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      .card {
+        border: 1px solid #ccc;
+        padding: 20px;
+        border-radius: 12px;
+        max-width: 300px;
+      }
+
+      .nascosto {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="blocco-tracciato">
+      <h3>Scegli il tracciato:</h3>
+      <button id="btnPista">Pista</button>
+      <button id="btnEnduro">Enduro</button>
+    </div>
+
+    <div id="blocco-socio" class="nascosto">
+      <h3>Sei socio?</h3>
+      <button id="btnSocio">Sì</button>
+      <button id="btnNonSocio">No</button>
+    </div>
+
+    <div id="blocco-motoclub" class="nascosto">
+      <h3>Di quale motoclub sei membro?</h3>
+      <textarea
+        id="motoclub"
+        placeholder="Scrivi il nome del motoclub"
+      ></textarea>
+      <br />
+      <button id="btnMotoclub">Conferma</button>
+    </div>
+
+    <div id="blocco-categoria" class="nascosto">
+      <h3>Seleziona la categoria:</h3>
+      <button id="btnUomo">Uomo</button>
+      <button id="btnDonna">Donna</button>
+      <button id="btnMini">Mini</button>
+    </div>
+
+    <div id="blocco-mini" class="nascosto">
+      <h3>Seleziona il tipo di cilindrata:</h3>
+      <button id="btnMini65">Mini 65cc</button>
+      <button id="btnMini85">Mini 85cc</button>
+    </div>
+
+    <div id="blocco-totale" class="nascosto">
+      <div id="riepilogo-dati">
+        <h4>Riepilogo Pilota</h4>
+        <p id="riga-tracciato">
+          Tracciato: <span id="riepilogoTracciato">-</span>
+        </p>
+        <p id="riga-socio">Socio: <span id="riepilogoSocio">-</span></p>
+        <p id="riga-motoclub">
+          Motoclub: <span id="riepilogoMotoclub">-</span>
+        </p>
+        <p id="riga-categoria">
+          Categoria: <span id="riepilogoCategoria">-</span>
+        </p>
+        <p id="riga-cilindrata">
+          Cilindrata: <span id="riepilogoCilindrata"></span>
+        </p>
+      </div>
+      <hr />
+      <h2>Totale: €<span id="total"></span></h2>
+      <h2>Buon allenamento!</h2>
+      <button id="btnRefresh">Nuovo Inserimento</button>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

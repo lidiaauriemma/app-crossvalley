@@ -1,0 +1,11 @@
+03990ba lidiaauriemma <lidiaauriemma@outlook.it> docs: aggiunti mockup espostati da stitch
+e9136d0 lidiaauriemma <lidiaauriemma@outlook.it> feat(html): aggiorna markup accessibile con stati UI e stili mobile-first
+9c2acd8 lidiaauriemma <lidiaauriemma@outlook.it> feat(controller): implementa logica di validazione e coordinamento eventi in app.ts
+6df36c1 lidiaauriemma <lidiaauriemma@outlook.it> feat(ui): implementa funzione renderState per gestione stati M-01 a M-04
+60f0ab8 lidiaauriemma <lidiaauriemma@outlook.it> fix: ignora node_modules in gitignore
+d9a5edc lidiaauriemma <lidiaauriemma@outlook.it> fix: ignora correttamente node_modules ed elimina file tracciati per errore
+1af00b2 lidiaauriemma <lidiaauriemma@outlook.it> test(pricing): aggiungi suite vitest per regole listino castellarano
+798aa9b lidiaauriemma <lidiaauriemma@outlook.it> feat(pricing): implementa funzione pura calcolaQuota per le tariffe pista
+c9cf6df lidiaauriemma <lidiaauriemma@outlook.it> feat(types): definisci modelli DTO, Dominio e stati UI Discriminated Union
+4ee94b6 lidiaauriemma <lidiaauriemma@outlook.it> docs: aggiungi .gitignore e PRD iniziale
+91eed77 lidiaauriemma <lidiaauriemma@outlook.it> chore: salva prototipo iniziale js e html

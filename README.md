@@ -91,13 +91,9 @@ app-crossvalley/
 
 ## Mockup
 
-Schermate di progetto, esportate da Stitch:
+Schermate di una prima bozza del progetto:
 
-![Scelta del tracciato](docs/mockup/01-tracciato.png)
-![Tesseramento](docs/mockup/02-tesseramento.png)
-![Stato di errore](docs/mockup/03-error-state.png)
-![Cilindrata minicross](docs/mockup/05-cilindrata-mini.png)
-![Riepilogo quota](docs/mockup/06-riepilogo-success.png)
+(docs/screenshot/bozza-progetto.png)
 
 Screenshot dell'app funzionante: da aggiungere.
 

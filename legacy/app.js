@@ -142,12 +142,3 @@ if (isSocio === true) {
     ? nomeMotoclub
     : "Non socio (nessun motoclub)";
 }
-
-/*
-
-sono arrivata qui, devo risolvere il problema del motoclub perche
-non esce socio castellarano, ma solo la scritta del non socio
-
-non voglio vedere a schermo le opzioni che non sono rilevanti 
-(es cilindrata se adulto)
-*/

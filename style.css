@@ -272,3 +272,154 @@ select:focus-visible,
   border-radius: 6px;
   font-size: 0.875rem;
 }
+
+/*lingua*/
+.lang-selector {
+  display: inline-flex;
+  align-items: center;
+}
+
+#select-lang {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #faf9f7;
+  color: #1f1f1f;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 30px 6px 12px;
+  border: 1px solid #d4cfc7;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+
+  /* Freccina SVG minimale e sottile */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235c564e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+}
+
+#select-lang:hover {
+  border-color: #9e7d64;
+  background-color: #f4f1ec;
+}
+
+#select-lang:focus {
+  outline: none;
+  border-color: #9e7d64;
+  box-shadow: 0 0 0 2px rgba(158, 125, 100, 0.18);
+}
+
+/* CSS per stampa */
+/* Su schermo normale la ricevuta è nascosta */
+.solo-stampa {
+  display: none;
+}
+
+@media print {
+  /* Margini puliti del foglio */
+  @page {
+    size: auto;
+    margin: 16mm;
+  }
+
+  /* Nasconde fisicamente l'app così non occupa spazio e non crea il secondo foglio */
+  .demo-notice,
+  .app-header,
+  .main-content {
+    display: none !important;
+  }
+
+  /* Azzeramento altezze e margini del documento */
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* Ricevuta pulita e centrata su un unico foglio */
+  #ricevuta-stampa {
+    display: block !important;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 32px;
+    background: #ffffff !important;
+    color: #1f1f1f !important;
+    border: 1px solid #d4cfc7;
+    border-radius: 4px;
+    font-family:
+      "Inter",
+      system-ui,
+      -apple-system,
+      sans-serif;
+    line-height: 1.5;
+    box-shadow: none !important;
+  }
+
+  /* Titolo */
+  #ricevuta-stampa h2 {
+    margin: 0 0 4px 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  #ricevuta-stampa .sottotitolo {
+    margin: 0 0 20px 0;
+    font-size: 13px;
+    color: #6b655d;
+    text-align: center;
+  }
+
+  /* Righe dati allineate a sinistra e destra */
+  #ricevuta-stampa p:not(.sottotitolo) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 10px 0;
+    font-size: 14px;
+    border-bottom: 1px solid #f0ede8;
+    padding-bottom: 6px;
+  }
+
+  #ricevuta-stampa p strong {
+    font-weight: 500;
+    color: #5c564e;
+  }
+
+  /* Linee divisorie minimal */
+  #ricevuta-stampa hr {
+    border: none;
+    border-top: 1px solid #d4cfc7;
+    margin: 18px 0;
+  }
+
+  /* Totale evidenziato */
+  #ricevuta-stampa h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 16px 0 0 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  /* Forza la scomparsa delle righe nascoste anche in stampa */
+  #ricevuta-stampa .nascondi {
+    display: none !important;
+  }
+}

@@ -1,7 +1,7 @@
 // src/app.ts
-import { PilotaFormDto, PilotaValidato, CheckInUiState } from "./types";
-import { calcolaQuota } from "./pricing";
-import { UiElements, getFormData, renderState } from "./ui";
+import { PilotaFormDto, PilotaValidato, CheckInUiState } from "../src/types";
+import { calcolaQuota } from "../src/pricing";
+import { UiElements, getFormData, renderState } from "../src/ui";
 
 /**
  * Valida i dati grezzi (DTO) del form.
@@ -159,9 +159,130 @@ export function initApp(): void {
       renderState({ status: "success", riepilogo }, uiElements);
     }, 200);
   });
+  // Gestione stampa ricevuta pulita
+  const btnStampa = document.getElementById(
+    "btnStampa",
+  ) as HTMLButtonElement | null;
+
+  if (btnStampa) {
+    btnStampa.addEventListener("click", () => {
+      const dto = getFormData(uiElements);
+
+      // 1. Pilota
+      const elPilota = document.getElementById("stampaNomeCognome");
+      if (elPilota) {
+        const nomeCompleto = `${dto.nome} ${dto.cognome}`.trim();
+        elPilota.textContent = nomeCompleto || "Non specificato";
+      }
+
+      // 2. Tracciato
+      const elTracciato = document.getElementById("stampaTracciato");
+      if (elTracciato) {
+        elTracciato.textContent = dto.tracciato || "-";
+      }
+
+      // 3. Affiliazione
+      const elAffiliazione = document.getElementById("stampaAffiliazione");
+      if (elAffiliazione) {
+        elAffiliazione.textContent = dto.isTesserato
+          ? `Tesserato (${dto.tipoLicenza || "Castellarano"})`
+          : dto.tipoLicenza
+            ? `Non tesserato (${dto.tipoLicenza})`
+            : "Non tesserato";
+      }
+
+      // 4. Categoria e Cilindrata (visibili solo se Minicross)
+      const rigaCategoria = document.getElementById("stampaRigaCategoria");
+      const rigaCilindrata = document.getElementById("stampaRigaCilindrata");
+      const elCategoria = document.getElementById("stampaCategoria");
+      const elCilindrata = document.getElementById("stampaCilindrata");
+
+      if (dto.tracciato === "minicross" && dto.categoriaMini) {
+        if (elCategoria) elCategoria.textContent = "Minicross";
+        if (elCilindrata) elCilindrata.textContent = dto.categoriaMini;
+        rigaCategoria?.classList.remove("nascondi");
+        rigaCilindrata?.classList.remove("nascondi");
+      } else {
+        rigaCategoria?.classList.add("nascondi");
+        rigaCilindrata?.classList.add("nascondi");
+      }
+
+      // 5. Totale preso direttamente da quotaDisplay
+      const elTotale = document.getElementById("stampaTotale");
+      if (elTotale) {
+        elTotale.textContent = quotaDisplay.textContent
+          ? quotaDisplay.textContent.replace("€", "").trim()
+          : "0,00";
+      }
+
+      // 6. Lancia la stampa
+      window.print();
+    });
+  }
 }
 
 // Avvio automatico se eseguito nel browser
 if (typeof window !== "undefined") {
   window.addEventListener("DOMContentLoaded", initApp);
+}
+
+// Gestione stampa ricevuta pulita
+const btnStampa = document.getElementById(
+  "btnStampa",
+) as HTMLButtonElement | null;
+
+if (btnStampa) {
+  btnStampa.addEventListener("click", () => {
+    const dto = getFormData(uiElements);
+
+    // 1. Pilota
+    const elPilota = document.getElementById("stampaNomeCognome");
+    if (elPilota) {
+      const nomeCompleto = `${dto.nome} ${dto.cognome}`.trim();
+      elPilota.textContent = nomeCompleto || "Non specificato";
+    }
+
+    // 2. Tracciato
+    const elTracciato = document.getElementById("stampaTracciato");
+    if (elTracciato) {
+      elTracciato.textContent = dto.tracciato || "-";
+    }
+
+    // 3. Affiliazione
+    const elAffiliazione = document.getElementById("stampaAffiliazione");
+    if (elAffiliazione) {
+      elAffiliazione.textContent = dto.isTesserato
+        ? `Tesserato (${dto.tipoLicenza || "Castellarano"})`
+        : dto.tipoLicenza
+          ? `Non tesserato (${dto.tipoLicenza})`
+          : "Non tesserato";
+    }
+
+    // 4. Categoria e Cilindrata (visibili solo se Minicross)
+    const rigaCategoria = document.getElementById("stampaRigaCategoria");
+    const rigaCilindrata = document.getElementById("stampaRigaCilindrata");
+    const elCategoria = document.getElementById("stampaCategoria");
+    const elCilindrata = document.getElementById("stampaCilindrata");
+
+    if (dto.tracciato === "minicross" && dto.categoriaMini) {
+      if (elCategoria) elCategoria.textContent = "Minicross";
+      if (elCilindrata) elCilindrata.textContent = dto.categoriaMini;
+      rigaCategoria?.classList.remove("nascondi");
+      rigaCilindrata?.classList.remove("nascondi");
+    } else {
+      rigaCategoria?.classList.add("nascondi");
+      rigaCilindrata?.classList.add("nascondi");
+    }
+
+    // 5. Totale preso direttamente da quotaDisplay
+    const elTotale = document.getElementById("stampaTotale");
+    if (elTotale) {
+      elTotale.textContent = quotaDisplay.textContent
+        ? quotaDisplay.textContent.replace("€", "").trim()
+        : "0,00";
+    }
+
+    // 6. Lancia la stampa
+    window.print();
+  });
 }

@@ -13,33 +13,36 @@ tesseramento. Progetto personale di formazione, **in sviluppo**.
 - Calcolo della quota con indicazione della regola applicata
 - Validazione con dati conservati in caso di errore e campi evidenziati
 - Stati dell'interfaccia: pronto, caricamento, errore, successo
-- Riepilogo con importo e pulsante di stampa
+- Riepilogo con importo e stampa della ricevuta con layout dedicato (`@media print`)
 
 > **Nota:** le tariffe nel codice sono ancora da verificare con il Moto Club
 > e potrebbero cambiare.
 
 ## Stato del progetto
 
-| Area                                                 | Stato                               |
-| :--------------------------------------------------- | :---------------------------------- |
-| Markup HTML del form e stile responsive mobile-first | Fatto                               |
-| Motore di calcolo quote (funzione pura)              | Fatto, tariffe da verificare        |
-| Validazione e stati dell'interfaccia                 | Fatto                               |
-| Test unitari del motore di calcolo (Vitest)          | Fatto                               |
-| Migrazione da JavaScript a TypeScript                | Fatta (prima versione in `legacy/`) |
-| Reset della scheda con finestra di conferma          | Da fare                             |
-| Selettore lingua italiano / inglese                  | Da fare                             |
-| Conferma del check-in                                | Da fare                             |
-| Stile di stampa della ricevuta                       | Da fare                             |
+| Area                                                 | Stato                                    |
+| :--------------------------------------------------- | :--------------------------------------- |
+| Markup del form e stile responsive mobile-first      | Fatto                                    |
+| Motore di calcolo quote (funzione pura)              | Fatto, tariffe da verificare             |
+| Validazione e stati dell'interfaccia                 | Fatto                                    |
+| Test unitari del motore di calcolo (Vitest)          | Fatto                                    |
+| Stile di stampa della ricevuta (`@media print`)      | Fatto                                    |
+| Migrazione da JavaScript a TypeScript                | Fatta (versioni precedenti in `legacy/`) |
+| Migrazione dell'interfaccia a React                  | Fatta (logica e test invariati)          |
+| Reset della scheda con finestra di conferma          | Da fare                                  |
+| Selettore lingua italiano / inglese                  | Da fare                                  |
+| Conferma del check-in                                | Da fare                                  |
 
 ## Tecnologie
 
-- TypeScript (modalità `strict`)
-- HTML5 e CSS3, senza framework UI
-- Vite (ambiente di sviluppo)
-- Vitest (test)
-- Struttura ispirata al pattern MVC: tipi e dominio, logica di calcolo,
-  controller e vista separati
+- **React** e **TypeScript** (modalità `strict`)
+- **CSS3** (layout responsive e foglio di stile dedicato `@media print`)
+- **Vite** (ambiente di sviluppo e build)
+- **Vitest** (test unitari)
+- Architettura con separazione tra tipi/dominio (`types.ts`), logica pura di
+  calcolo (`pricing.ts`) e interfaccia React (`App.tsx`), che ha permesso la
+  migrazione da Vanilla JS → TypeScript → React senza riscrivere la business
+  logic né i test.
 
 ## Accessibilità
 
@@ -54,7 +57,7 @@ stata fatta una verifica formale.
 Servono [Node.js](https://nodejs.org/) e npm.
 
 ```bash
-git clone https://github.com/lidiaauriemma/app-crossvalley.git
+git clone [https://github.com/lidiaauriemma/app-crossvalley.git](https://github.com/lidiaauriemma/app-crossvalley.git)
 cd app-crossvalley
 npm install
 npm run dev
@@ -70,30 +73,31 @@ npm test
 
 ## Struttura del progetto
 
-```
+```text
 app-crossvalley/
 ├── index.html
 ├── style.css
 ├── src/
+│   ├── main.tsx      # entry point React
+│   ├── App.tsx       # interfaccia, stato del form, validazione e ricevuta
 │   ├── types.ts      # modelli (DTO, dominio, stati UI)
-│   ├── pricing.ts    # calcolo della quota
-│   ├── ui.ts         # lettura del form e rendering degli stati
-│   └── app.ts        # validazione e coordinamento eventi
+│   └── pricing.ts    # calcolo della quota (funzione pura)
 ├── tests/
 │   └── pricing.test.ts
 ├── docs/
 │   ├── prd.md        # requisiti
 │   ├── backlog.md    # user story
-│   └── mockup/       # schermate di progetto
+│   └── screenshot/   # schermate di progetto
 └── legacy/
-    └── app.js        # prima versione in JavaScript, non più usata
+    ├── app.js        # prima versione in JavaScript vanilla
+    └── app.ts        # versione intermedia in TypeScript senza framework
 ```
 
 ## Mockup
 
-Schermate di una prima bozza del progetto:
+Schermata di una prima bozza del progetto:
 
-(docs/screenshot/bozza-progetto.png)
+![Bozza del progetto](docs/screenshot/bozza-progetto.png)
 
 Screenshot dell'app funzionante: da aggiungere.
 

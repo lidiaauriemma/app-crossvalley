@@ -171,6 +171,13 @@ input[aria-invalid="true"] {
   height: 20px;
 }
 
+/*div btn inserimento*/
+#select-type-inserimento {
+  display: flex;    
+  gap: 0.75rem;
+  margin-bottom: 1rem; 
+}
+
 /* Buttons */
 .btn {
   width: 100%;
@@ -188,7 +195,7 @@ input[aria-invalid="true"] {
   color: #ffffff;
 }
 
-.btn-secondary {
+.btn-secondary, .btn-inserimento {
   background-color: transparent;
   border: 1px solid var(--border);
   color: var(--text-main);
@@ -198,6 +205,19 @@ input[aria-invalid="true"] {
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/*btn di invio ricevuta*/
+.azioni-invio {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.azioni-invio .btn {
+  flex: 1;
+  margin: 0;
 }
 
 /* Focus States WCAG 2.2 AA (3px) */

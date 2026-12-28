@@ -10,6 +10,8 @@ export interface PilotaFormDto {
   categoriaMini?: "under14" | "65cc" | "85cc" | "";
   isTesserato: boolean;
   isDonna: boolean;
+  vuolePranzo: boolean;
+  pranzi: OrdinePranzi;
 }
 
 // 2. DOMINIO - Dati validati e pronti per la logica di business
@@ -26,6 +28,8 @@ export interface PilotaValidato {
   categoriaMini?: CategoriaMini;
   isTesserato: boolean;
   isDonna: boolean;
+  vuolePranzo: boolean;
+  pranzi: OrdinePranzi;
 }
 
 export interface RiepilogoQuota {
@@ -52,3 +56,27 @@ export type CheckInUiState =
       status: "success";
       riepilogo: RiepilogoQuota;
     };
+
+export type CheckInSalvato = {
+  id: string;
+  nome: string;
+  cognome: string;
+  orario: string;
+  numeroLicenza: string;
+  tipoLicenza: string;
+  tracciato: string;
+  categoriaMini?: string;
+  isTesserato: boolean;
+  isDonna: boolean;
+  quotaTotale: number;
+  dettaglioApplicato: string;
+  vuolePranzo: boolean;
+  pranzi: OrdinePranzi;
+  postoPaddock?: string;
+};
+
+export type OrdinePranzi = {
+  menuPrimo: number;
+  menuSecondo: number;
+  menuCompleto: number;
+};

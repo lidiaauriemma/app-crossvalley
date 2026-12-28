@@ -1,62 +1,61 @@
 // src/pricing.ts
 import { PilotaValidato, RiepilogoQuota } from "./types";
 
+export const PREZZI_PRANZO = {
+  menuPrimo: 5,
+  menuSecondo: 8,
+  menuCompleto: 10,
+} as const;
+
 /**
- * Calcola la quota d'ingresso in base alle regole ufficiali della pista.
+ * Calcola la quota d'ingresso + eventuali pranzi in base alle regole ufficiali della pista.
  * Funzione pura: a parità di input restituisce sempre lo stesso output senza effetti collaterali.
  */
 export function calcolaQuota(pilota: PilotaValidato): RiepilogoQuota {
-  // 1. Tracciato Enduro: tariffa unica fissa
+  let quotaPista = 30;
+  let dettaglioPista = "Pista Grande (Non tesserato)";
+
+  // Tracciato Enduro: tariffa unica fissa
   if (pilota.tracciato === "enduro") {
-    return {
-      pilota,
-      quotaTotale: 15,
-      dettaglioApplicato: "Tracciato Enduro (Tariffa unica)",
-    };
+    quotaPista = 15;
+    dettaglioPista = "Tracciato Enduro (Tariffa unica)";
   }
-
-  // 2. Tracciato Minicross: calcolo basato su cilindrata ed età
-  if (pilota.tracciato === "minicross") {
+  // Tracciato Minicross: calcolo basato su cilindrata ed età
+  else if (pilota.tracciato === "minicross") {
     if (pilota.categoriaMini === "under14" && pilota.isTesserato) {
-      return {
-        pilota,
-        quotaTotale: 10,
-        dettaglioApplicato: "Minicross Under 14 (Socio Castellarano)",
-      };
+      quotaPista = 10;
+      dettaglioPista = "Minicross Under 14 (Socio Castellarano)";
+    } else if (pilota.categoriaMini === "65cc" && pilota.isTesserato) {
+      quotaPista = 25;
+      dettaglioPista = "Minicross 65cc (Socio Castellarano)";
+    } else {
+      quotaPista = 30;
+      dettaglioPista = "Minicross Standard / 85cc";
     }
-
-    if (pilota.categoriaMini === "65cc" && pilota.isTesserato) {
-      return {
-        pilota,
-        quotaTotale: 25,
-        dettaglioApplicato: "Minicross 65cc (Socio Castellarano)",
-      };
-    }
-
-    // Default Minicross / 85cc non tesserato
-    return {
-      pilota,
-      quotaTotale: 30,
-      dettaglioApplicato: "Minicross Standard / 85cc",
-    };
   }
-
-  // 3. Pista Grande (Cross Adulti)
-  if (pilota.isTesserato || pilota.isDonna) {
+  // Pista Grande Agevolata (Cross Adulti)
+  else if (pilota.isTesserato || pilota.isDonna) {
     const agevolazione = pilota.isDonna
       ? "Pilota Donna"
       : "Socio Moto Club Castellarano";
 
-    return {
-      pilota,
-      quotaTotale: 25,
-      dettaglioApplicato: `Pista Grande Agevolata (${agevolazione})`,
-    };
+    quotaPista = 25;
+    dettaglioPista = `Pista Grande Agevolata (${agevolazione})`;
   }
 
+  // Calcolo eventuali pranzi
+  const costoPranzi = pilota.vuolePranzo
+    ? pilota.pranzi.menuPrimo * PREZZI_PRANZO.menuPrimo +
+      pilota.pranzi.menuSecondo * PREZZI_PRANZO.menuSecondo +
+      pilota.pranzi.menuCompleto * PREZZI_PRANZO.menuCompleto
+    : 0;
+
+  const dettaglioPranzo = costoPranzi > 0 ? ` + Pranzo (${costoPranzi} €)` : "";
+
+  // Unica uscita finale con il totale sommato
   return {
     pilota,
-    quotaTotale: 30,
-    dettaglioApplicato: "Pista Grande (Non tesserato)",
+    quotaTotale: quotaPista + costoPranzi,
+    dettaglioApplicato: `${dettaglioPista}${dettaglioPranzo}`,
   };
 }

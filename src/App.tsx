@@ -1,11 +1,16 @@
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import {
   type PilotaFormDto,
   type PilotaValidato,
   type CheckInUiState,
+  type CheckInSalvato,
 } from "./types";
 import { calcolaQuota } from "./pricing";
 import { Scanner } from "@yudiel/react-qr-scanner";
+
+import { creaGrigliaVuota, assegnaPosto, liberaPosti } from "./paddockLogic";
+import { PaddockMap } from "./PaddockMap";
+import { TipoVeicolo, type CasellaPaddock } from "./paddockTypes";
 
 const INITIAL_FORM: PilotaFormDto = {
   nome: "",
@@ -16,6 +21,12 @@ const INITIAL_FORM: PilotaFormDto = {
   categoriaMini: "",
   isTesserato: false,
   isDonna: false,
+  vuolePranzo: false,
+  pranzi: {
+    menuPrimo: 0,
+    menuSecondo: 0,
+    menuCompleto: 0,
+  },
 };
 
 function validaDatiPilota(dto: PilotaFormDto): {
@@ -63,18 +74,48 @@ function validaDatiPilota(dto: PilotaFormDto): {
         : undefined,
       isTesserato: dto.isTesserato,
       isDonna: dto.isDonna,
+      vuolePranzo: dto.vuolePranzo,
+      pranzi: dto.pranzi,
     },
   };
 }
 
 export default function App() {
+  const [lingua, setLingua] = useState<"it" | "en" | "es" | "fr" | "de">("it");
   const [modalita, setModalita] = useState<"manuale" | "qrcode" | null>(null);
   const [formData, setFormData] = useState<PilotaFormDto>(INITIAL_FORM);
   const [uiState, setUiState] = useState<CheckInUiState>({ status: "idle" });
   const [mostraInvio, setMostraInvio] = useState(false);
+  const [isConfermato, setIsConfermato] = useState(false);
+  const [mostraCucina, setMostraCucina] = useState(false);
+  const [haVeicolo, setHaVeicolo] = useState(false);
+  const [veicolo, setVeicolo] = useState<TipoVeicolo | "">("");
+  const [mostraStorico, setMostraStorico] = useState(false);
+  const [mostraPaddock, setMostraPaddock] = useState(false);
+
+  const [storico, setstorico] = useState<CheckInSalvato[]>(() => {
+    const salvati = localStorage.getItem("crossvalley_storico");
+    return salvati ? JSON.parse(salvati) : [];
+  });
+
+  const [griglia, setGriglia] = useState<CasellaPaddock[][]>(() => {
+    const salvata = localStorage.getItem("crossvalley_paddock");
+    return salvata ? JSON.parse(salvata) : creaGrigliaVuota();
+  });
+
+  useEffect(() => {
+    localStorage.setItem("crossvalley_paddock", JSON.stringify(griglia));
+  }, [griglia]);
+
+  useEffect(() => {
+    localStorage.setItem("crossvalley_storico", JSON.stringify(storico));
+  }, [storico]);
 
   const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsConfermato(false);
+    setMostraInvio(false);
+
     console.log("Form submitted:", formData);
     const validazione = validaDatiPilota(formData);
 
@@ -96,17 +137,142 @@ export default function App() {
     setTimeout(() => {
       setUiState({ status: "success", riepilogo });
     }, 200);
+
+    let postiAssegnati: string[] = [];
+
+    // Controlliamo se il pilota ha bisogno di parcheggiare
+    if (veicolo !== "") {
+      const risultato = assegnaPosto(griglia, veicolo, formData.cognome); // usa la tua variabile del nome/cognome
+
+      if (!risultato.riuscito) {
+        alert(`Attenzione: la zona ${veicolo} è al completo!`);
+        return; // Blocca il check-in (oppure togli il return se vuoi comunque registrarlo senza posto)
+      }
+
+      // Aggiorniamo la mappa a schermo
+      setGriglia(risultato.nuovaGriglia);
+      postiAssegnati = risultato.postiAssegnati;
+    }
   };
 
   const handleReset = () => {
-    const confermato = window.confirm(
-      "Vuoi davvero azzerare i dati e iniziare un nuovo check-in?",
-    );
+    const confermato = window.confirm("Vuoi iniziare un nuovo check-in?");
 
     if (confermato) {
       setFormData(INITIAL_FORM);
       setUiState({ status: "idle" });
       setMostraInvio(false);
+      setIsConfermato(false);
+      setHaVeicolo(false);
+      setVeicolo("");
+    }
+  };
+
+  const aggiornaPranzo = (
+    menu: keyof PilotaFormDto["pranzi"],
+    variazione: number,
+  ) => {
+    const valoreAttuale = formData.pranzi[menu];
+    const nuovoValore = Math.max(0, valoreAttuale + variazione);
+
+    setFormData({
+      ...formData,
+      pranzi: {
+        ...formData.pranzi,
+        [menu]: nuovoValore,
+      },
+    });
+  };
+
+  const handleConfermaCheckIn = () => {
+    if (uiState.status !== "success") return;
+
+    let postoAssegnato = "Nessuno (con team)";
+
+    // Assegniamo il posto SOLO adesso che il check-in viene confermato
+    if (veicolo !== "") {
+      const risultato = assegnaPosto(griglia, veicolo, formData.cognome);
+
+      if (!risultato.riuscito) {
+        alert(`Attenzione: la zona ${veicolo} è al completo!`);
+        return; // Non conferma il check-in se non c'è posto
+      }
+
+      setGriglia(risultato.nuovaGriglia);
+      postoAssegnato = risultato.postiAssegnati.join(" + "); // Es. "A3 + B3"
+    }
+
+    const nuovoCheckIn: CheckInSalvato = {
+      id: Date.now().toString(),
+      orario: new Date().toLocaleTimeString("it-IT", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      nome: formData.nome,
+      cognome: formData.cognome,
+      numeroLicenza: formData.numeroLicenza,
+      tipoLicenza: formData.tipoLicenza,
+      tracciato: formData.tracciato,
+      categoriaMini: formData.categoriaMini,
+      isTesserato: formData.isTesserato,
+      isDonna: formData.isDonna,
+      dettaglioApplicato: uiState.riepilogo.dettaglioApplicato,
+      quotaTotale: uiState.riepilogo.quotaTotale,
+      vuolePranzo: formData.vuolePranzo,
+      pranzi: formData.pranzi,
+      postoPaddock: postoAssegnato,
+    };
+
+    setstorico([nuovoCheckIn, ...storico]);
+    setIsConfermato(true);
+  };
+
+  const incassoTotale = storico.reduce(
+    (totale, item) => totale + item.quotaTotale,
+    0,
+  );
+  const conteggioTracciati = {
+    grande: storico.filter((item) => item.tracciato === "grande").length,
+    minicross: storico.filter((item) => item.tracciato === "minicross").length,
+    enduro: storico.filter((item) => item.tracciato === "enduro").length,
+  };
+  const totalePranzi = storico.reduce(
+    (acc, item) => {
+      if (!item.vuolePranzo || !item.pranzi) return acc;
+      return {
+        menuPrimo: acc.menuPrimo + (item.pranzi.menuPrimo ?? 0),
+        menuSecondo: acc.menuSecondo + (item.pranzi.menuSecondo ?? 0),
+        menuCompleto: acc.menuCompleto + (item.pranzi.menuCompleto ?? 0),
+      };
+    },
+    { menuPrimo: 0, menuSecondo: 0, menuCompleto: 0 },
+  );
+
+  const totalePiattiCucina =
+    totalePranzi.menuPrimo +
+    totalePranzi.menuSecondo +
+    totalePranzi.menuCompleto;
+
+  const handleSvuotaStorico = () => {
+    if (window.confirm("Vuoi davvero svuotare lo storico di oggi?")) {
+      setstorico([]);
+      setGriglia(creaGrigliaVuota());
+    }
+  };
+
+  const handleEliminaCheckIn = (
+    id: string,
+    nomePilota: string,
+    postoPaddock?: string,
+  ) => {
+    if (window.confirm(`Vuoi eliminare il check-in di ${nomePilota}?`)) {
+      setstorico(storico.filter((item) => item.id !== id));
+
+      if (postoPaddock && postoPaddock !== "Nessuno (con team)") {
+        setGriglia((grigliaAttuale) =>
+          liberaPosti(grigliaAttuale, postoPaddock),
+        );
+      }
     }
   };
 
@@ -114,10 +280,11 @@ export default function App() {
     if (uiState.status !== "success") return "";
 
     return `Motocross Track - Ricevuta Check-in
-Pilota: ${formData.nome} ${formData.cognome}
-Tracciato: ${formData.tracciato}
-Membro: ${formData.isTesserato ? "Sì" : "No"} (${formData.tipoLicenza})
-Totale pagato: €${uiState.riepilogo.quotaTotale.toFixed(2)}`;
+    Pilota: ${formData.nome} ${formData.cognome}
+    Tracciato: ${formData.tracciato}
+    Membro: ${formData.isTesserato ? "Sì" : "No"} (${formData.tipoLicenza})
+    Donna: ${formData.isDonna ? "Sì" : "No"} (${formData.isDonna})
+    Totale pagato: €${uiState.riepilogo.quotaTotale.toFixed(2)}`;
   };
 
   const handleInviaRicevuta = (canale: "whatsapp" | "email") => {
@@ -139,6 +306,28 @@ Totale pagato: €${uiState.riepilogo.quotaTotale.toFixed(2)}`;
       <header className="app-header">
         <div className="header-container">
           <h1>Moto Club</h1>
+
+          <div className="select-lang">
+            <label htmlFor="select-lang" className="visually-hidden">
+              Lingua / Language
+            </label>
+            <select
+              id="select-lang"
+              aria-label="Seleziona lingua"
+              value={lingua}
+              onChange={(e) =>
+                setLingua(e.target.value as "it" | "en" | "es" | "fr" | "de")
+              }
+            >
+              <option value="it" selected>
+                Italiano
+              </option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+            </select>
+          </div>
         </div>
       </header>
 
@@ -169,7 +358,7 @@ Totale pagato: €${uiState.riepilogo.quotaTotale.toFixed(2)}`;
               <Scanner
                 onScan={(result) => {
                   console.log("QrCode decodificato:", result[0]?.rawValue);
-                  // Qui aggiungi la logica per gestire il risultato della scansione
+                  // Qui va la logica per gestire il risultato della scansione
                 }}
                 onError={(error) => {
                   console.error("Errore nella scansione QrCode:", error);
@@ -339,6 +528,145 @@ Totale pagato: €${uiState.riepilogo.quotaTotale.toFixed(2)}`;
                 </div>
               </fieldset>
 
+              <fieldset className="form-section">
+                <legend>Pranzo</legend>
+
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={formData.vuolePranzo}
+                    onChange={(e) => {
+                      const attivo = e.target.checked;
+                      setFormData({
+                        ...formData,
+                        vuolePranzo: attivo,
+                        pranzi: attivo
+                          ? formData.pranzi
+                          : { menuPrimo: 0, menuSecondo: 0, menuCompleto: 0 },
+                      });
+                    }}
+                  />
+                  Prenota pranzo
+                </label>
+
+                {formData.vuolePranzo && (
+                  <div className="pranzi-grid">
+                    <div className="pranzo-row">
+                      <span>Menu Primo (5 €)</span>
+                      <div className="pranzo-stepper">
+                        <button
+                          type="button"
+                          className="btn-stepper"
+                          disabled={formData.pranzi.menuPrimo === 0}
+                          onClick={() => aggiornaPranzo("menuPrimo", -1)}
+                        >
+                          −
+                        </button>
+                        <span className="stepper-valore">
+                          {formData.pranzi.menuPrimo}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn-stepper"
+                          onClick={() => aggiornaPranzo("menuPrimo", 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="pranzo-row">
+                      <span>Menu Secondo (8 €)</span>
+                      <div className="pranzo-stepper">
+                        <button
+                          type="button"
+                          className="btn-stepper"
+                          disabled={formData.pranzi.menuSecondo === 0}
+                          onClick={() => aggiornaPranzo("menuSecondo", -1)}
+                        >
+                          −
+                        </button>
+                        <span className="stepper-valore">
+                          {formData.pranzi.menuSecondo}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn-stepper"
+                          onClick={() => aggiornaPranzo("menuSecondo", 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="pranzo-row">
+                      <span>Menu Completo (10 €)</span>
+                      <div className="pranzo-stepper">
+                        <button
+                          type="button"
+                          className="btn-stepper"
+                          disabled={formData.pranzi.menuCompleto === 0}
+                          onClick={() => aggiornaPranzo("menuCompleto", -1)}
+                        >
+                          −
+                        </button>
+                        <span className="stepper-valore">
+                          {formData.pranzi.menuCompleto}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn-stepper"
+                          onClick={() => aggiornaPranzo("menuCompleto", 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </fieldset>
+
+              <fieldset className="form-section">
+                <legend>Parcheggio Paddock</legend>
+
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={haVeicolo}
+                    onChange={(e) => {
+                      const attivo = e.target.checked;
+                      setHaVeicolo(attivo);
+                      // Se attiva la spunta preseleziona "auto", se la toglie azzera tutto
+                      setVeicolo(attivo ? "auto" : "");
+                    }}
+                  />
+                  <span>Parcheggia un veicolo?</span>
+                </label>
+
+                {haVeicolo && (
+                  <div className="pill-group" style={{ marginTop: "0.75rem" }}>
+                    {(
+                      [
+                        { value: "auto", label: "Auto (1 posto)" },
+                        { value: "furgone", label: "Furgone (2 posti)" },
+                        { value: "camper", label: "Camper (3 posti)" },
+                      ] as const
+                    ).map((item) => (
+                      <label key={item.value} className="pill">
+                        <input
+                          type="radio"
+                          name="veicolo"
+                          value={item.value}
+                          checked={veicolo === item.value}
+                          onChange={() => setVeicolo(item.value)}
+                        />
+                        <span>{item.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+
               <button type="submit" className="btn btn-primary">
                 Calcola Quota Ingresso
               </button>
@@ -359,54 +687,239 @@ Totale pagato: €${uiState.riepilogo.quotaTotale.toFixed(2)}`;
                 </span>
               </div>
 
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => window.print()}
-              >
-                Stampa Ricevuta Check-in
-              </button>
+              {!isConfermato ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleConfermaCheckIn}
+                  >
+                    Conferma Check-in
+                  </button>
 
-              {/* 1. Bottone che apre/chiude le scelte di invio */}
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setMostraInvio(!mostraInvio)}
-              >
-                Invia Ricevuta
-              </button>
-
-              {/* 2. Blocco nascosto: appare solo quando mostraInvio è true */}
-              {mostraInvio && (
-                <div className="azioni-invio">
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={() => handleInviaRicevuta("whatsapp")}
+                    onClick={handleReset}
                   >
-                    WhatsApp
+                    Annulla
                   </button>
+                </>
+              ) : (
+                <>
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={() => handleInviaRicevuta("email")}
+                    onClick={() => window.print()}
                   >
-                    Email
+                    Stampa Ricevuta
                   </button>
-                </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setMostraInvio(!mostraInvio)}
+                  >
+                    Invia Ricevuta
+                  </button>
+
+                  {mostraInvio && (
+                    <div className="azioni-invio">
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => handleInviaRicevuta("whatsapp")}
+                      >
+                        WhatsApp
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => handleInviaRicevuta("email")}
+                      >
+                        Email
+                      </button>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleReset}
+                  >
+                    Nuovo Check-in
+                  </button>
+                </>
               )}
-
-              {/* Qui sotto lasci il tuo bottone di Reset / Nuovo Check-in */}
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handleReset}
-              >
-                Nuovo Check-in
-              </button>
             </section>
           )}
         </section>
+
+        <div className="pannelli-toggle-bar">
+          <button
+            type="button"
+            className="btn-toggle-pannello"
+            onClick={() => setMostraStorico(!mostraStorico)}
+          >
+            {mostraStorico
+              ? "Nascondi riepilogo"
+              : `Riepilogo Piloti (${storico.length})`}
+          </button>
+
+          <button
+            type="button"
+            className="btn-toggle-pannello"
+            onClick={() => setMostraCucina(!mostraCucina)}
+          >
+            {mostraCucina
+              ? "Nascondi cucina"
+              : `Cucina (${totalePiattiCucina})`}
+          </button>
+
+          <button
+            type="button"
+            className="btn-toggle-pannello"
+            onClick={() => setMostraPaddock(!mostraPaddock)}
+          >
+            {mostraPaddock ? "Nascondi paddock" : "Paddock"}
+          </button>
+        </div>
+
+        {mostraStorico && (
+          <section className="storico-giornaliero">
+            <div className="storico-header">
+              <h2>Check-in di oggi ({storico.length})</h2>
+              <p>
+                <strong>Incasso totale:</strong> {incassoTotale} €
+              </p>
+            </div>
+
+            <div className="storico-tracciati">
+              <span className="tracciato-badge">
+                Pista Grande: <strong>{conteggioTracciati.grande}</strong>
+              </span>
+              <span className="tracciato-badge">
+                Minicross: <strong>{conteggioTracciati.minicross}</strong>
+              </span>
+              <span className="tracciato-badge">
+                Enduro: <strong>{conteggioTracciati.enduro}</strong>
+              </span>
+            </div>
+
+            {storico.length === 0 ? (
+              <p>Nessun check-in confermato oggi.</p>
+            ) : (
+              <>
+                <ul className="storico-lista">
+                  {storico.map((item) => (
+                    <li key={item.id} className="storico-item">
+                      <div>
+                        <span>
+                          <strong>{item.orario}</strong> — {item.nome}{" "}
+                          {item.cognome} ({item.tracciato})
+                          {item.isTesserato && " • Socio"}
+                          {item.isDonna && " • Donna"}
+                        </span>
+                        {item.postoPaddock && (
+                          <span>
+                            {" "}
+                            • Paddock: <strong>{item.postoPaddock}</strong>
+                          </span>
+                        )}
+
+                        {item.vuolePranzo &&
+                          item.pranzi &&
+                          (item.pranzi.menuPrimo > 0 ||
+                            item.pranzi.menuSecondo > 0 ||
+                            item.pranzi.menuCompleto > 0) && (
+                            <div className="storico-pranzo">
+                              <span>Pranzo:</span>
+                              {item.pranzi.menuPrimo > 0 && (
+                                <span className="badge-pranzo">
+                                  {item.pranzi.menuPrimo}× Primo
+                                </span>
+                              )}
+                              {item.pranzi.menuSecondo > 0 && (
+                                <span className="badge-pranzo">
+                                  {item.pranzi.menuSecondo}× Secondo
+                                </span>
+                              )}
+                              {item.pranzi.menuCompleto > 0 && (
+                                <span className="badge-pranzo">
+                                  {item.pranzi.menuCompleto}× Completo
+                                </span>
+                              )}
+                            </div>
+                          )}
+                      </div>
+
+                      <div className="storico-item-azioni">
+                        <strong>{item.quotaTotale} €</strong>
+                        <button
+                          type="button"
+                          className="btn-elimina-singolo"
+                          aria-label={`Elimina check-in di ${item.nome} ${item.cognome}`}
+                          onClick={() =>
+                            handleEliminaCheckIn(
+                              item.id,
+                              `${item.nome} ${item.cognome}`,
+                              item.postoPaddock,
+                            )
+                          }
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleSvuotaStorico}
+                >
+                  Svuota storico di oggi
+                </button>
+              </>
+            )}
+          </section>
+        )}
+
+        {mostraCucina && (
+          <div className="cucina-box">
+            <div className="cucina-header">
+              <strong>Riepilogo Cucina</strong>
+              <span className="cucina-totale">{totalePiattiCucina} totali</span>
+            </div>
+
+            <table className="cucina-table">
+              <thead>
+                <tr>
+                  <th>Menu Primo</th>
+                  <th>Menu Secondo</th>
+                  <th>Menu Completo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{totalePranzi.menuPrimo}</td>
+                  <td>{totalePranzi.menuSecondo}</td>
+                  <td>{totalePranzi.menuCompleto}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {mostraPaddock && (
+          <section className="paddock-sezione">
+            <div className="storico-header">
+              <h2>Mappa Paddock</h2>
+            </div>
+            <PaddockMap griglia={griglia} />
+          </section>
+        )}
       </main>
 
       {/* Ricevuta di stampa: sempre sincronizzata con formData e uiState */}
@@ -435,6 +948,12 @@ Totale pagato: €${uiState.riepilogo.quotaTotale.toFixed(2)}`;
               <strong>Cilindrata:</strong> <span>{formData.categoriaMini}</span>
             </p>
           )}
+          {formData.isDonna !== undefined && (
+            <span>
+              {formData.isDonna ? `Agevolazione pilota donna -5€` : null}
+            </span>
+          )}
+
           <hr />
           <h3>
             Totale Pagato:{" "}

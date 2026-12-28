@@ -173,9 +173,9 @@ input[aria-invalid="true"] {
 
 /*div btn inserimento*/
 #select-type-inserimento {
-  display: flex;    
+  display: flex;
   gap: 0.75rem;
-  margin-bottom: 1rem; 
+  margin-bottom: 1rem;
 }
 
 /* Buttons */
@@ -195,7 +195,8 @@ input[aria-invalid="true"] {
   color: #ffffff;
 }
 
-.btn-secondary, .btn-inserimento {
+.btn-secondary,
+.btn-inserimento {
   background-color: transparent;
   border: 1px solid var(--border);
   color: var(--text-main);
@@ -220,7 +221,6 @@ input[aria-invalid="true"] {
   margin: 0;
 }
 
-/* Focus States WCAG 2.2 AA (3px) */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -230,7 +230,6 @@ select:focus-visible,
   outline-offset: 2px;
 }
 
-/* Stati Dinamici (M-02, M-03, M-04) */
 .status-box {
   padding: 0.75rem 1rem;
   border-radius: 6px;
@@ -258,13 +257,16 @@ select:focus-visible,
   color: var(--success-text);
 }
 
-/* Riepilogo Success */
+/* Riepilogo */
 .riepilogo-card {
   margin-top: 1.5rem;
   padding: 1.25rem;
   background-color: #f8fafc;
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+.riepilogo-card .btn-primary {
+  margin-top: 0.75rem;
 }
 
 .totale-box {
@@ -291,6 +293,100 @@ select:focus-visible,
   border: 1px solid #fde68a;
   border-radius: 6px;
   font-size: 0.875rem;
+}
+.pannelli-toggle-bar {
+  max-width: 600px;
+  margin: 1.5rem auto 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.btn-toggle-pannello {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-toggle-pannello:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.cucina-box {
+  max-width: 600px;
+  margin: 1rem auto 0 auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface-color);
+  animation: comparsaMorbida 0.25s ease-out;
+}
+
+@media (max-width: 480px) {
+  .pannelli-toggle-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.btn-toggle-cucina:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.cucina-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.cucina-totale {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.cucina-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.cucina-table th {
+  font-weight: 500;
+  opacity: 0.75;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.cucina-table td {
+  padding-top: 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.storico-pranzo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+}
+
+.badge-pranzo {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-weight: 500;
 }
 
 /*lingua*/
@@ -442,4 +538,262 @@ select:focus-visible,
   #ricevuta-stampa .nascondi {
     display: none !important;
   }
+}
+
+/* Storico check-in */
+.storico-toggle-wrapper {
+  max-width: 600px;
+  margin: 1.5rem auto 0 auto;
+  text-align: center;
+}
+
+.btn-link-privacy {
+  background: none;
+  border: none;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.btn-link-privacy:hover {
+  color: var(--text-main);
+}
+
+.storico-giornaliero {
+  max-width: 600px;
+  margin: 1rem auto 0 auto;
+  padding: 1.5rem;
+  background-color: var(--surface-color);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  animation: comparsaMorbida 0.25s ease-out;
+}
+
+@keyframes comparsaMorbida {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.storico-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #ececec;
+}
+
+.storico-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.storico-header p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.storico-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.storico-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background-color: #f9f9f8;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+/*storico x*/
+.storico-item-azioni {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-elimina-singolo {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.btn-elimina-singolo:hover {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+}
+/*storico tracciati*/
+.storico-tracciati {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tracciato-badge {
+  flex: 1 1 auto;
+  text-align: center;
+  padding: 0.45rem 0.75rem;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+/*pranzo section*/
+.pranzi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.pranzo-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--bg-color);
+  text-align: center;
+}
+
+.pranzo-row > span {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pranzo-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: transparent;
+  overflow: hidden;
+}
+
+.btn-stepper {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.btn-stepper:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.btn-stepper:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.stepper-valore {
+  min-width: 26px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .pranzi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Menu a tendina Veicolo */
+.select-veicolo {
+  width: 100%;
+  height: 44px;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: var(--surface-color);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.2s ease;
+
+  /* Stessa freccina SVG pulita del selettore lingua */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+}
+
+.select-veicolo:hover {
+  border-color: var(--primary);
+}
+
+.paddock-sezione {
+  max-width: 600px;
+  margin: 1rem auto 0 auto;
+  padding: 1.5rem;
+  background-color: var(--surface-color);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  animation: comparsaMorbida 0.25s ease-out;
+}
+.field-group-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0;
+}
+
+.field-group-row label {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.field-group-row .select-veicolo {
+  flex: 1;
 }

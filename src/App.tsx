@@ -8,7 +8,12 @@ import {
 import { calcolaQuota } from "./pricing";
 import { Scanner } from "@yudiel/react-qr-scanner";
 
-import { creaGrigliaVuota, assegnaPosto, liberaPosti } from "./paddockLogic";
+import {
+  creaGrigliaVuota,
+  assegnaPosto,
+  liberaPosti,
+  contaPostiLiberi,
+} from "./paddockLogic";
 import { PaddockMap } from "./PaddockMap";
 import { TipoVeicolo, type CasellaPaddock } from "./paddockTypes";
 
@@ -92,6 +97,11 @@ export default function App() {
   const [veicolo, setVeicolo] = useState<TipoVeicolo | "">("");
   const [mostraStorico, setMostraStorico] = useState(false);
   const [mostraPaddock, setMostraPaddock] = useState(false);
+  const [checkInAttivoId, setCheckInAttivoId] = useState<string | null>(null);
+
+  const [ultimoPostoAssegnato, setUltimoPostoAssegnato] = useState<
+    string | null
+  >(null);
 
   const [storico, setstorico] = useState<CheckInSalvato[]>(() => {
     const salvati = localStorage.getItem("crossvalley_storico");
@@ -103,6 +113,7 @@ export default function App() {
     return salvata ? JSON.parse(salvata) : creaGrigliaVuota();
   });
 
+  const postiLiberi = contaPostiLiberi(griglia);
   useEffect(() => {
     localStorage.setItem("crossvalley_paddock", JSON.stringify(griglia));
   }, [griglia]);
@@ -138,20 +149,17 @@ export default function App() {
       setUiState({ status: "success", riepilogo });
     }, 200);
 
-    let postiAssegnati: string[] = [];
-
-    // Controlliamo se il pilota ha bisogno di parcheggiare
-    if (veicolo !== "") {
-      const risultato = assegnaPosto(griglia, veicolo, formData.cognome); // usa la tua variabile del nome/cognome
-
-      if (!risultato.riuscito) {
-        alert(`Attenzione: la zona ${veicolo} è al completo!`);
-        return; // Blocca il check-in (oppure togli il return se vuoi comunque registrarlo senza posto)
+    if (!checkInAttivoId) {
+      if (veicolo !== "") {
+        const anteprima = assegnaPosto(griglia, veicolo, formData.cognome);
+        setUltimoPostoAssegnato(
+          anteprima.riuscito
+            ? anteprima.postiAssegnati.join(" + ")
+            : `Zona ${veicolo} al completo`,
+        );
+      } else {
+        setUltimoPostoAssegnato("Nessuno (con team)");
       }
-
-      // Aggiorniamo la mappa a schermo
-      setGriglia(risultato.nuovaGriglia);
-      postiAssegnati = risultato.postiAssegnati;
     }
   };
 
@@ -165,6 +173,8 @@ export default function App() {
       setIsConfermato(false);
       setHaVeicolo(false);
       setVeicolo("");
+      setCheckInAttivoId(null);
+      setUltimoPostoAssegnato(null);
     }
   };
 
@@ -187,23 +197,50 @@ export default function App() {
   const handleConfermaCheckIn = () => {
     if (uiState.status !== "success") return;
 
+    // CASO 1: Pilota già confermato (es. modifica pranzo) -> aggiorna senza riassegnare il posto
+    if (checkInAttivoId) {
+      setstorico((prev) =>
+        prev.map((item) =>
+          item.id === checkInAttivoId
+            ? {
+                ...item,
+                nome: formData.nome,
+                cognome: formData.cognome,
+                tracciato: formData.tracciato,
+                categoriaMini: formData.categoriaMini,
+                isTesserato: formData.isTesserato,
+                isDonna: formData.isDonna,
+                dettaglioApplicato: uiState.riepilogo.dettaglioApplicato,
+                quotaTotale: uiState.riepilogo.quotaTotale,
+                vuolePranzo: formData.vuolePranzo,
+                pranzi: formData.pranzi,
+              }
+            : item,
+        ),
+      );
+      setIsConfermato(true);
+      return;
+    }
+
+    // CASO 2: Prima conferma -> assegna il parcheggio (se richiesto)
     let postoAssegnato = "Nessuno (con team)";
 
-    // Assegniamo il posto SOLO adesso che il check-in viene confermato
     if (veicolo !== "") {
       const risultato = assegnaPosto(griglia, veicolo, formData.cognome);
 
       if (!risultato.riuscito) {
         alert(`Attenzione: la zona ${veicolo} è al completo!`);
-        return; // Non conferma il check-in se non c'è posto
+        return;
       }
 
       setGriglia(risultato.nuovaGriglia);
-      postoAssegnato = risultato.postiAssegnati.join(" + "); // Es. "A3 + B3"
+      postoAssegnato = risultato.postiAssegnati.join(" + ");
     }
 
+    const nuovoId = Date.now().toString();
+
     const nuovoCheckIn: CheckInSalvato = {
-      id: Date.now().toString(),
+      id: nuovoId,
       orario: new Date().toLocaleTimeString("it-IT", {
         hour: "2-digit",
         minute: "2-digit",
@@ -224,6 +261,8 @@ export default function App() {
     };
 
     setstorico([nuovoCheckIn, ...storico]);
+    setCheckInAttivoId(nuovoId);
+    setUltimoPostoAssegnato(postoAssegnato);
     setIsConfermato(true);
   };
 
@@ -319,9 +358,7 @@ export default function App() {
                 setLingua(e.target.value as "it" | "en" | "es" | "fr" | "de")
               }
             >
-              <option value="it" selected>
-                Italiano
-              </option>
+              <option value="it">Italiano</option>
               <option value="en">English</option>
               <option value="es">Español</option>
               <option value="fr">Français</option>
@@ -687,6 +724,17 @@ export default function App() {
                 </span>
               </div>
 
+              {ultimoPostoAssegnato && (
+                <p className="dettaglio-testo">
+                  <strong>
+                    {isConfermato
+                      ? "Posto Paddock assegnato:"
+                      : "Posto Paddock previsto:"}
+                  </strong>{" "}
+                  {ultimoPostoAssegnato}
+                </p>
+              )}
+
               {!isConfermato ? (
                 <>
                   <button
@@ -917,6 +965,19 @@ export default function App() {
             <div className="storico-header">
               <h2>Mappa Paddock</h2>
             </div>
+
+            <div className="storico-tracciati">
+              <span className="tracciato-badge">
+                Auto libere: <strong>{postiLiberi.auto}</strong>
+              </span>
+              <span className="tracciato-badge">
+                Furgoni liberi: <strong>{postiLiberi.furgone}</strong>
+              </span>
+              <span className="tracciato-badge">
+                Camper liberi: <strong>{postiLiberi.camper}</strong>
+              </span>
+            </div>
+
             <PaddockMap griglia={griglia} />
           </section>
         )}

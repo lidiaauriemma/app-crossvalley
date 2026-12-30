@@ -123,10 +123,10 @@ export function assegnaPosto(
  */
 export function liberaPosti(
   griglia: CasellaPaddock[][],
-  postoPaddock: string
+  postoPaddock: string,
 ): CasellaPaddock[][] {
   // Trasformiamo "A3 + B3" nella lista ["A3", "B3"]
-  const idDaLiberare = postoPaddock.split(' + ');
+  const idDaLiberare = postoPaddock.split(" + ");
 
   // Restituiamo una nuova griglia aggiornata (regola d'oro di React)
   return griglia.map((fila) =>
@@ -135,6 +135,38 @@ export function liberaPosti(
         return { ...casella, occupataDa: null };
       }
       return casella;
-    })
+    }),
   );
+}
+
+export function contaPostiLiberi(
+  griglia: CasellaPaddock[][],
+): Record<TipoVeicolo, number> {
+  const liberi: Record<TipoVeicolo, number> = {
+    auto: 0,
+    furgone: 0,
+    camper: 0,
+  };
+
+  for (const riga of griglia) {
+    const zona = riga[0]?.zona;
+    if (!zona || zona === "ingresso") continue;
+
+    const dimensione = DIMENSIONE_VEICOLO[zona];
+    let consecutive = 0;
+
+    for (const casella of riga) {
+      if (casella.zona === zona && casella.occupataDa === null) {
+        consecutive++;
+        if (consecutive === dimensione) {
+          liberi[zona]++;
+          consecutive = 0;
+        }
+      } else {
+        consecutive = 0;
+      }
+    }
+  }
+
+  return liberi;
 }
